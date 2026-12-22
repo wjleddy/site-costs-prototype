@@ -1,0 +1,123 @@
+# The tool. It gathers the figures and has GitHub sign the result.
+#
+# A site's own workflow calls this one at an exact commit. The caller can choose
+# the domain, but can't change any step here. The script is written into this
+# file so that the signed workflow version covers all of the tool's own code.
+name: Gather and sign
+
+on:
+  workflow_call:
+    inputs:
+      domain:
+        description: The site's domain name
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write # lets GitHub vouch for this run
+      attestations: write # stores the signature with the repository
+      contents: read
+    steps:
+      - name: Work out the domain's cost from public sources
+        env:
+          DOMAIN: ${{ inputs.domain }}
+        run: |
+          python3 -I - <<'PY'
+          import datetime, json, os, re, urllib.request
+
+          # Registrars whose public prices the tool can read, by their official ID.
+          PORKBUN = "1861"
+
+          def get(url, body=None):
+              if not url.startswith("https://"):
+                  raise SystemExit(f"Refusing a source that isn't https: {url}")
+              req = urllib.request.Request(url, data=body, headers={
+                  "User-Agent": "site-costs-prototype",
+                  "Accept": "application/rdap+json, application/json"})
+              with urllib.request.urlopen(req, timeout=30) as res:
+                  return json.load(res)
+
+          def cents(price):
+              if not re.fullmatch(r"\d{1,6}\.\d{2}", price):
+                  raise SystemExit(f"Unexpected price: {price!r}")
+              return int(price.replace(".", ""))
+
+          domain = os.environ["DOMAIN"].strip().lower()
+          if not re.fullmatch(r"([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}", domain):
+              raise SystemExit("That isn't a domain name")
+          ending = domain.split(".", 1)[1]
+
+          # 1. The public registry record says who the registrar is.
+          tld = domain.rsplit(".", 1)[1]
+          services = get("https://data.iana.org/rdap/dns.json")["services"]
+          server = next((u for tlds, urls in services if tld in tlds
+                         for u in urls if u.startswith("https://")), None)
+          if not server:
+              raise SystemExit(f"No public record service for .{tld}")
+          record_url = f"{server.rstrip('/')}/domain/{domain}"
+          record = get(record_url)
+          if record["ldhName"].lower() != domain:
+              raise SystemExit("The registry answered about a different domain")
+          registrar = next(e for e in record["entities"] if "registrar" in e["roles"])
+          registrar_id = next(i["identifier"] for i in registrar["publicIds"]
+                              if i["type"] == "IANA Registrar ID")
+          if registrar_id != PORKBUN:
+              raise SystemExit(f"No price source yet for registrar {registrar_id}")
+          expires = next(e["eventDate"] for e in record["events"]
+                         if e["eventAction"] == "expiration")
+
+          # 2. The registrar's public price list says what a year costs.
+          price_url = "https://api.porkbun.com/api/json/v3/pricing/get"
+          prices = get(price_url, b"{}")
+          if prices["status"] != "SUCCESS":
+              raise SystemExit("The price list isn't available")
+          yearly = cents(prices["pricing"][ending]["renewal"])
+          monthly = (yearly + 6) // 12
+
+          statement = {
+              "version": 1,
+              "site": domain,
+              "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "currency": "USD",
+              "costs": [{
+                  "name": "Domain name",
+                  "kind": "priced",
+                  "monthlyCents": monthly,
+                  "yearlyCents": yearly,
+                  "registrar": "Porkbun",
+                  "expires": expires,
+                  "sources": [record_url, price_url],
+              }],
+              "totalMonthlyCents": monthly,
+          }
+          with open("costs.json", "w") as f:
+              json.dump(statement, f, indent=2)
+              f.write("\n")
+          print(open("costs.json").read())
+          PY
+
+      - name: Have GitHub sign the file
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: costs.json
+
+      - name: Put the signature beside the file
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" costs.sigstore.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-costs
+          path: |
+            costs.json
+            costs.sigstore.json
+          if-no-files-found: error
+          retention-days: 7
