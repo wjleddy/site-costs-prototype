@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "site": "porkbun.com",
+  "generatedAt": "2026-12-22T17:28:45Z",
+  "currency": "USD",
+  "costs": [
+    {
+      "name": "Domain name",
+      "kind": "priced",
+      "monthlyCents": 98,
+      "yearlyCents": 1181,
+      "registrar": "Porkbun",
+      "expires": "2032-12-24T20:56:56Z",
+      "sources": [
+        "https://rdap.verisign.com/com/v1/domain/porkbun.com",
+        "https://api.porkbun.com/api/json/v3/pricing/get"
+      ]
+    }
+  ],
+  "totalMonthlyCents": 98
+}
