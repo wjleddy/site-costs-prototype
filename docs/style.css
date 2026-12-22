@@ -1,0 +1,31 @@
+:root{color-scheme:light dark;--ground:light-dark(#ffcf3f,#3f3000);--on:light-dark(#1c2a2c,#fff3cf);--paper:light-dark(#fff,#1b2325);--ink:light-dark(#14282b,#eef4f2);--soft:light-dark(#4f6265,#a9bbbb);--line:light-dark(#c9d3d2,#3c4a4c);--tone:var(--soft);--wash:light-dark(#edf1f0,#283234)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--on);font:17px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(24px,5vw,56px) max(4vw,16px);display:grid;gap:40px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px}
+h2{font-size:21px;line-height:1.25;margin:0 0 10px}
+p{margin:0 0 12px;max-width:42em}
+a{color:inherit}
+.cols{display:grid;gap:32px;align-items:start}
+@media(min-width:820px){.cols{grid-template-columns:1fr 1fr}}
+#slip{background:var(--paper);color:var(--ink);padding:24px clamp(16px,3vw,28px);border-radius:4px}
+#slip[data-state=good]{--tone:light-dark(#0b5d66,#7fe0d3);--wash:light-dark(#dcf3ee,#0d3b3f)}
+#slip[data-state=bad]{--tone:light-dark(#b3261a,#ff9a8c);--wash:light-dark(#fde4df,#4a1712)}
+.seal{background:var(--wash);border-radius:8px;padding:16px;margin-bottom:20px;min-height:112px}
+.seal b{display:block;font-size:22px;line-height:1.2;color:var(--tone);margin-bottom:6px}
+.seal p{margin:0;font-size:16px}
+#slip h2:empty{display:none}
+#slip h2{border-bottom:2px solid;padding-bottom:8px;margin:0}
+.row{display:grid;grid-template-columns:1fr auto;gap:0 16px;padding:12px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border:0;font-weight:700;font-size:19px}
+.row span{font-variant-numeric:tabular-nums}
+.row small{grid-column:1/-1;font-size:15px;color:var(--soft);font-weight:400}
+#why{color:var(--soft);font-size:14px;overflow-wrap:anywhere;margin:0}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--on);background:none;color:inherit;cursor:pointer}
+#real{background:var(--on);color:var(--ground)}
+:focus-visible{outline:3px solid #e2512f;outline-offset:3px}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea,pre{width:100%;background:var(--paper);color:var(--ink);border:0;border-radius:8px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+textarea{font-size:16px;resize:vertical;white-space:pre;overflow:auto}
+pre{overflow-x:auto;margin:0 0 14px}

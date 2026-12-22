@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://raw.githubusercontent.com https://tuf-repo-cdn.sigstore.dev; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Site costs prototype</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="check.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Can you trust this figure?</h1>
+    <p>A working prototype. The price and the signature are real, and your browser does the checking. <b>porkbun.com</b> is only a stand-in for a site. This project has nothing to do with Porkbun.</p>
+  </header>
+
+  <div class="cols">
+    <article id="slip" data-state="wait">
+      <div class="seal" role="status"><b id="title">Loading…</b><p id="detail"></p></div>
+      <h2 id="site"></h2>
+      <div id="rows"></div>
+      <p id="why"></p>
+      <noscript>This page needs JavaScript to check the signature.</noscript>
+    </article>
+
+    <section>
+      <h2>Try to fool it</h2>
+      <div class="buttons">
+        <button type="button" id="real">Load the real file</button>
+        <button type="button" id="edit">Make every price 10 times bigger</button>
+        <button type="button" id="forged">Load a signed forgery</button>
+      </div>
+      <p>The forgery is an invented figure that GitHub really did sign, from a job that isn’t the tool. You can also edit the file yourself:</p>
+      <label for="file">The file being checked</label>
+      <textarea id="file" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    </section>
+  </div>
+
+  <section>
+    <h2>Check it without this page</h2>
+    <p>With GitHub’s command-line tool, on a downloaded copy of <a href="https://github.com/wjleddy/site-costs-prototype/blob/main/data/costs.json">costs.json</a>:</p>
+    <pre tabindex="0"><code id="cmd"></code></pre>
+    <p>What it doesn’t do yet: read a private bill or any tips. The browser check uses a library that hasn’t had a security audit. <a href="https://github.com/wjleddy/site-costs-prototype">See the code</a>.</p>
+  </section>
+</main>
+</body>
+</html>
