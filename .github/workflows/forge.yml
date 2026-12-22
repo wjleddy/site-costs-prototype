@@ -1,0 +1,44 @@
+# A test, not part of the tool. It plays a dishonest owner who writes their own
+# workflow and has GitHub sign an invented figure. GitHub's signature on this
+# file is real, so the check page has to notice that the tool didn't make it.
+name: Forgery test (must be rejected)
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  forge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Invent a figure
+        run: |
+          mkdir -p data/forged
+          python3 - <<'PY'
+          import json
+          s = json.load(open("data/costs.json"))
+          s["note"] = "FORGERY TEST. This figure is invented."
+          s["costs"][0]["yearlyCents"] = 118100
+          s["costs"][0]["monthlyCents"] = s["totalMonthlyCents"] = 9842
+          json.dump(s, open("data/forged/costs.json", "w"), indent=2)
+          PY
+      - id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: data/forged/costs.json
+      - env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE" data/forged/costs.sigstore.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/forged
+          git commit -m "Add the forgery test file"
+          git push
